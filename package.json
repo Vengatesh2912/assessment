@@ -1,0 +1,20 @@
+{
+  "name": "saucedemo-shop-checkout-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Manual and automated test suites for the Sauce Demo shop-and-checkout use case",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:headed": "playwright test --project=desktop-chrome --headed",
+    "test:problem-user": "CUSTOMER_USER=problem_user playwright test --project=desktop-chrome",
+    "report": "playwright show-report reports/html",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "dotenv": "^18.0.10",
+    "typescript": "^7.0.2"
+  }
+}
