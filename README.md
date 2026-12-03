@@ -4,7 +4,7 @@ This repository holds Section A of the assessment for the use case "shop and che
 
 | File | What it holds |
 |---|---|
-| [A1_MANUAL_TEST_SUITE.md](A1_MANUAL_TEST_SUITE.md) | A1: questions and assumptions, 24 test cases, the `problem_user` charter, and the strategy |
+| [A1_MANUAL_TEST_SUITE.md](A1_MANUAL_TEST_SUITE.md) | A1: questions and assumptions, 24 test cases, the `problem_user` charter, defect DEF-01, and the strategy |
 | [tests/](tests/) | A2: the Playwright automation suite |
 | [ANSWERS.md](ANSWERS.md) | Section B answers |
 | [AI_USAGE.md](AI_USAGE.md) | Where I used an AI tool, what I asked for, and what I checked and changed |
@@ -97,7 +97,7 @@ Every automated test name starts with its manual case ID. The A2 must-haves are 
 | TC14 ★ | `checkout.spec.ts` › TC14 full checkout: total equals item total plus tax, and the cart is empty afterwards `@smoke` |
 | TC15 ★ | `checkout.spec.ts` › TC15 missing first name / last name / postal code shows "…" (parameterized, 3 rows) |
 | TC16 | `checkout.spec.ts` › TC16 cancel on the overview page goes back without placing the order |
-| TC17 | Manual only. The rule for an empty cart is not confirmed (Q2). |
+| TC17 | `checkout.spec.ts` › TC17 Checkout is disabled when the cart is empty (known defect DEF-01). Marked with `test.fail()`. |
 | TC18 | Manual only. Length and format rules are not confirmed (Q1, Q5). |
 | TC19 ★ | `security.spec.ts` › TC19 after logout, opening the products page by URL shows the login page `@smoke` |
 | TC20 | `security.spec.ts` › TC20 user who never logged in cannot open `<url>` by URL (parameterized, 5 URLs) |
@@ -107,13 +107,22 @@ Every automated test name starts with its manual case ID. The A2 must-haves are 
 | TC24 | Partly automated: `login.spec.ts` › TC24 user logs in with the keyboard only. Screen reader and contrast checks are manual. |
 | Charter | Manual only: 15-minute `problem_user` exploratory session. |
 
-**Totals:** 20 of 24 cases are fully or partly automated. That gives 27 desktop test runs and 3 mobile runs, 30 in all.
+**Totals:** 21 of 24 cases are fully or partly automated. That gives 28 desktop test runs and 3 mobile runs, 31 in all. TC17 is a known failure (DEF-01) and counts as passed.
+
+## Known defect: DEF-01
+
+An empty cart can be checked out, and Finish confirms a $0.00 order. I found it in a manual run of TC17. The full report is in [A1_MANUAL_TEST_SUITE.md](A1_MANUAL_TEST_SUITE.md).
+
+The TC17 test checks the expected rule: the Checkout button is disabled when the cart is empty (assumption A2). The live site fails this check. The test is marked with `test.fail()`, so Playwright reports it as passed while it fails. This keeps the suite green and keeps the defect visible in the report.
+
+- While DEF-01 is open, the list report shows TC17 with a ✘ and counts it as passed. The HTML report shows the `fail` note with the DEF-01 text.
+- When DEF-01 is fixed, TC17 fails with "Expected to fail, but passed". Then delete the `test.fail()` line.
 
 ## Proof that the tests can fail
 
 A test that cannot fail proves nothing. Sauce Demo's problem users act like faulty builds (assumption A10). So I ran the same suite with `CUSTOMER_USER=problem_user`. The suite must fail where `problem_user` has bugs.
 
-Result: 18 passed, 9 failed. Each failure matches a real defect and saved a screenshot.
+Result: 19 passed, 9 failed. Each failure matches a real defect and saved a screenshot. The 19 passed include TC17. DEF-01 also happens for `problem_user`, so TC17 fails as expected.
 
 | Failed test | What the suite caught |
 |---|---|

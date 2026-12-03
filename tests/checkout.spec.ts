@@ -89,4 +89,21 @@ test.describe('Checkout', () => {
     await header.openCart();
     await expect(cartPage.itemNames).toHaveText([products.backpack]);
   });
+
+  // Known defect DEF-01: an empty cart can be checked out, and a $0.00 order is confirmed.
+  // test.fail() reports this test as passed while it fails, so the suite stays green.
+  // When DEF-01 is fixed, Playwright reports "Expected to fail, but passed". Then delete the test.fail() line.
+  test('TC17 Checkout is disabled when the cart is empty (known defect DEF-01)', async ({
+    loggedIn,
+    header,
+    cartPage,
+  }) => {
+    test.fail(true, 'DEF-01: an empty cart can be checked out, and a $0.00 order is confirmed.');
+
+    await expect(header.cartBadge).toBeHidden();
+    await header.openCart();
+    await expect(cartPage.items).toHaveCount(0);
+
+    await expect(cartPage.checkoutButton, 'A2: no checkout with an empty cart').toBeDisabled();
+  });
 });

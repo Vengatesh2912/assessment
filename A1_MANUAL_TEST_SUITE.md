@@ -13,7 +13,7 @@ I got no answers during the assessment. Each assumption below is the rule I test
 | # | Question for the product owner | Assumption I test against | Used in |
 |---|---|---|---|
 | Q1 | Is the postal code checked against a format or a country? | A1: Any non-empty value is accepted. The format is not checked. | TC14, TC15, TC18 |
-| Q2 | Can a customer check out with an empty cart? | A2: No. Checkout must be blocked when the cart is empty. | TC17 |
+| Q2 | Can a customer check out with an empty cart? | A2: No. The Checkout button is disabled while the cart is empty, so no order can be placed. The live site breaks this rule: see DEF-01. | TC17 |
 | Q3 | What is the tax rate, and how is the tax rounded? | A3: Tax is 8% of the item total, rounded to the nearest cent. Total = item total + tax. | TC14 |
 | Q4 | Can a customer buy more than one of the same product? | A4: No. Quantity is always 1. The highest badge value is the number of products (6). | TC12 |
 | Q5 | What length and characters are allowed in the name fields? | A5: 1 to 50 characters. Letters, spaces, hyphens, apostrophes and accented letters are valid. Script text must never run. | TC18 |
@@ -45,7 +45,7 @@ Users are from the login page. The password is `secret_sauce` for every user. Pr
 | TC14 | Checkout | Positive (end to end) | Full checkout with correct totals | Logged in, cart empty | 1. Add the Backpack and the Fleece Jacket.<br>2. Open the cart. Click Checkout.<br>3. Enter first name, last name, postal code. Click Continue.<br>4. Check the overview amounts.<br>5. Click Finish.<br>6. Open the cart. | Asha / Kumar / 600001. Backpack $29.99, Fleece Jacket $49.99 | Step 4: Item total $79.98 = sum of the prices. Tax $6.40 (8%, A3). Total $86.38 = item total + tax. Step 5: "Thank you for your order!". Step 6: badge hidden, cart empty. | P1 | Yes – main journey, smoke test |
 | TC15 | Checkout | Negative | Required checkout fields | Logged in, 1 item in the cart, on "Checkout: Your Information" | Leave one field empty. Fill the other two. Click Continue. Do this for each field. | Empty first name; empty last name; empty postal code | "Error: First Name is required"; "Error: Last Name is required"; "Error: Postal Code is required". The user stays on the page. | P1 | Yes – one parameterized test, three rows |
 | TC16 | Checkout | Positive | Cancel on the overview does not place the order | Logged in, 1 item in the cart, on "Checkout: Overview" | 1. Click Cancel.<br>2. Open the cart. | Sauce Labs Backpack | Products page opens. No confirmation page. Badge is still 1. The cart still has the item. | P2 | Yes – business rule for Cancel |
-| TC17 | Checkout | Boundary | Check out with an empty cart | Logged in, cart empty | 1. Open the cart.<br>2. Click Checkout.<br>3. Fill the form and continue.<br>4. Click Finish. | Asha / Kumar / 600001 | A2: Checkout is blocked or disabled for an empty cart. Record what really happens. If the order completes with $0.00, report it. | P2 | No – rule not confirmed (Q2). Automate after the answer. |
+| TC17 | Checkout | Boundary | Check out with an empty cart | Logged in, cart empty | 1. Open the cart.<br>2. Click Checkout.<br>3. Fill the form and continue.<br>4. Click Finish. | Asha / Kumar / 600001 | Step 1: the cart is empty. Step 2: Checkout is disabled (A2), so steps 3 and 4 cannot be done. No order is placed.<br>**Actual: fails.** The overview shows $0.00, and Finish confirms the order. See DEF-01. | P2 | Yes – automated after the manual run found DEF-01. Marked as a known failure until the fix. |
 | TC18 | Checkout | Boundary | Short, long and special input in checkout fields | Logged in, on "Checkout: Your Information" | 1. Enter 1-character values. Continue.<br>2. Enter 51-character values. Continue.<br>3. Enter accented and special names. Continue.<br>4. Enter script text. Continue. | `A`; 51 × `a`; `José`, `O'Brien-Smith`, `SW1A 1AA`; `<script>alert(1)</script>` | 1-character and special names are accepted (A5). The 51-character value is rejected or cut (A5). Script text shows as plain text and never runs. Layout does not break. | P3 | No – length and format rules are unknown (Q1, Q5) |
 | TC19 | Security | Negative | Products page by URL after logout | Logged in as `standard_user` | 1. Open the menu. Click Logout.<br>2. Type `/inventory.html` in the address bar. | `standard_user` | Login page shows with "Epic sadface: You can only access '/inventory.html' when you are logged in." No products are shown. | P1 | Yes – security rule, smoke test |
 | TC20 | Security | Negative | Other inner pages by URL with no session | New browser session, never logged in | Open each URL directly. | `/inventory-item.html?id=4`, `/cart.html`, `/checkout-step-one.html`, `/checkout-step-two.html`, `/checkout-complete.html` | Each URL shows the login page with the "You can only access … when you are logged in." error. No inner content shows. | P1 | Yes – parameterized, five URLs |
@@ -73,12 +73,32 @@ Users are from the login page. The password is `secret_sauce` for every user. Pr
 - `performance_glitch_user`: login takes several seconds. TC05 covers it with a time limit.
 - `error_user`: not explored yet. It needs its own charter.
 
+### Defect DEF-01: an empty cart can be checked out
+
+I found this defect when I ran TC17 by hand. It happens with `standard_user`, so it is not one of the known problem-user bugs.
+
+| Field | Detail |
+|---|---|
+| ID | DEF-01 |
+| Title | An empty cart can be checked out, and a $0.00 order is confirmed |
+| Found by | TC17, manual run |
+| Environment | <https://www.saucedemo.com/>, `standard_user`, desktop Chrome. Reproduced on 3 December 2026. |
+| Severity | Major. A customer gets "Thank you for your order!" for an order with no products. In a real shop this creates empty orders. |
+| Priority | P2 |
+| Pre-conditions | Logged in. The cart is empty. No cart badge is shown. |
+| Steps | 1. Open the cart.<br>2. Click Checkout.<br>3. Enter Asha / Kumar / 600001. Click Continue.<br>4. Click Finish. |
+| Expected result | Step 2: Checkout is disabled, so no order can be placed (A2). The business rules also say that Finish "places the order". An order with no products is not valid. |
+| Actual result | Step 2: Checkout is enabled and opens "Checkout: Your Information".<br>Step 3: the overview lists no products. It shows Item total $0, Tax $0.00, Total $0.00.<br>Step 4: "Thank you for your order!" is shown. |
+| Also seen | The item total shows `$0`. The tax and the total show `$0.00`. The money format is not the same. |
+| Evidence | Automated test `checkout.spec.ts` › TC17. It fails at step 2 with "Expected: disabled, Received: enabled". It is marked with `test.fail()`, so the suite stays green while DEF-01 is open. |
+| Open question | Q2 has no answer. If the product owner says an empty checkout is allowed, close DEF-01 and change TC17. |
+
 ## 3. Strategy
 
-**UI layer (Playwright):** the P1 and P2 journeys: login and the locked-out error, sorting, cart badge and contents, full checkout, required-field errors, Cancel, and URL access after logout. These prove the rules work together in a real browser. The smoke tests (TC01, TC14, TC19) also run on a mobile screen size.
+**UI layer (Playwright):** the P1 and P2 journeys: login and the locked-out error, sorting, cart badge and contents, full checkout, required-field errors, Cancel, the empty-cart block, and URL access after logout. These prove the rules work together in a real browser. The smoke tests (TC01, TC14, TC19) also run on a mobile screen size.
 
 **API or unit layer (if the client has one):** tax and total calculation with rounding, the sort comparator, field validation rules, and the session check on each route. These run faster there and can cover many data combinations.
 
-**Manual:** usability (TC22), visual layout and screen readers (TC23, TC24), rules that are not yet confirmed (TC17, TC18), and the `problem_user` charter.
+**Manual:** usability (TC22), visual layout and screen readers (TC23, TC24), rules not yet confirmed (TC18), and the `problem_user` charter.
 
-**Biggest remaining risk:** Finish shows a confirmation page, but no server-side order is visible. We cannot prove that an order was really placed with the right total.
+**Biggest remaining risk:** Finish confirms an order even when the cart is empty (DEF-01). No server-side order is visible. We cannot prove that a real order was placed with the right total.
